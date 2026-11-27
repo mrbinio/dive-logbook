@@ -6,7 +6,7 @@
 const NDL_TABLE = { 10: 219, 12: 147, 14: 98, 16: 72, 18: 56, 20: 45, 22: 37, 24: 29, 25: 27, 26: 25, 28: 22, 30: 20, 32: 16, 34: 14, 35: 13, 36: 12, 38: 10, 40: 9, 42: 8 };
 const PLAN_DEPTHS = [6, 9, 12, 15, 18, 21, 24, 27, 30, 33, 36, 40];
 const TANKS = [['al80', 'AL80', 11.1], ['10', '10 L', 10], ['12', '12 L', 12], ['15', '15 L', 15], ['d12', '2×12 L', 24]];
-const GASES = [[21, 'Powietrze', 'Air'], [32, 'EAN32'], [36, 'EAN36']];
+const GASES = [[21, 'Powietrze', 'Air'], [28, 'EAN28'], [30, 'EAN30'], [32, 'EAN32'], [34, 'EAN34'], [36, 'EAN36'], [40, 'EAN40']];
 const PLAN_DEFAULT = { tank: 12, start: 200, o2: 21, reserve: 'bar', sac: null, ppo2: 1.4, depth: null, time: null };
 const DEFAULT_SAC = 18;   // without logbook data: a careful guess for a relaxed recreational diver
 
@@ -38,7 +38,7 @@ function ascentLitres(d, sac) {
 }
 function limitsAt(d) {
   const sac = plannerSac(), fO2 = planner.o2 / 100;
-  const mod = Math.floor((planner.ppo2 / fO2 - 1) * 10);
+  const mod = Math.floor((planner.ppo2 / fO2 - 1) * 10 + 1e-9);   // 1.4 / 0.4 is 3.4999… in floating point
   const usable = (planner.start - reserveBar()) * planner.tank;
   const gas = Math.max(0, Math.floor((usable - ascentLitres(d, sac)) / (sac * pAbs(d))));
   const ndl = getNDL(d, fO2);
@@ -57,6 +57,7 @@ function calcPlan() {
     <div class="chip-row">${TANKS.map(t => chip(tankKey === t[0], t[1], `setPlanner('tank', ${t[2]})`)).join('')}</div>
     <div class="pl-sec">${TL('Gaz', 'Gas')}</div>
     <div class="chip-row">${GASES.map(g => chip(planner.o2 === g[0], g.length > 2 ? TL(g[1], g[2]) : g[1], `setPlanner('o2', ${g[0]})`)).join('')}</div>
+    <div class="pl-sac"><span>${TL('Inny', 'Other')}</span><span class="pl-unit"><input type="text" inputmode="numeric" class="edit-input" value="${GASES.some(g => g[0] === planner.o2) ? '' : planner.o2}" placeholder="21–40" oninput="setPlannerO2(this.value)" onchange="calcPlan()"> % O₂</span></div>
     <div class="pl-sec">SAC</div>
     <div class="pl-sac"><span class="pl-unit"><input type="text" inputmode="decimal" class="edit-input" value="${planner.sac ? fmt1(planner.sac) : ''}" placeholder="${fmt1(my ? my.value : DEFAULT_SAC)}" oninput="setPlannerSac(this.value)" onchange="calcPlan()"> L/min</span>
       ${planner.sac ? `<button class="chip-btn" onclick="setPlanner('sac', null)">↺ ${my ? TL('z logbooka', 'from logbook') : TL('domyślny', 'default')}</button>` : ''}</div>
@@ -66,7 +67,6 @@ function calcPlan() {
       <summary>⚙️ ${TL('Więcej ustawień', 'More settings')} <span>${planner.start} bar · SAC ${fmt1(plannerSac())} · ${planner.reserve === 'third' ? TL('zasada ⅓', 'rule of ⅓') : TL('rezerwa 50 bar', '50 bar reserve')}</span></summary>
       <div class="pl-grid">
         <label><span>${TL('Inna butla', 'Other tank')}</span><span class="pl-unit"><input type="number" class="edit-input" step="0.1" min="1" max="40" value="${planner.tank}" oninput="setPlanner('tank', +this.value, true)"> L</span></label>
-        <label><span>${TL('Inny nitrox', 'Other nitrox')}</span><span class="pl-unit"><input type="number" class="edit-input" min="21" max="40" value="${planner.o2}" oninput="setPlanner('o2', +this.value, true)"> % O₂</span></label>
         <label><span>${TL('Ciśnienie startowe', 'Start pressure')}</span><span class="pl-unit"><input type="number" class="edit-input" min="50" max="300" value="${planner.start}" oninput="setPlanner('start', +this.value, true)"> bar</span></label>
       </div>
       <div class="pl-sec">${TL('Rezerwa', 'Reserve')}</div>
@@ -77,6 +77,14 @@ function calcPlan() {
   renderPlanResults();
 }
 
+// typed gas: whole % O2 from 21 to 40; anything else is ignored until it makes sense
+function setPlannerO2(txt) {
+  const v = Math.round(parseFloat(String(txt).replace(',', '.')));
+  if (!(v >= 21 && v <= 40)) return;
+  planner.o2 = v;
+  savePlanner();
+  renderPlanResults();
+}
 // typed SAC: accept "16,5" as well as "16.5"; empty or out of range goes back to the logbook value
 function setPlannerSac(txt) {
   const v = parseFloat(String(txt).replace(',', '.'));
