@@ -1012,6 +1012,8 @@ details.form-sec > summary em { font-style: normal; margin-left: auto; color: va
 .dive-window small { display: block; margin-top: 6px; font-size: .72rem; color: var(--text-dim); line-height: 1.4; }
 .tile-trip .tt-leg { color: #fff; font-weight: 700; }
 /* planner: extra settings folded away */
+.pl-sac { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pl-sac input { flex: 0 0 5.5em; }
 .pl-more { margin-top: 12px; border-radius: 12px; background: rgba(255,255,255,.03); padding: 2px 12px; }
 .pl-more summary { cursor: pointer; list-style: none; padding: 10px 0; font-size: .8rem; font-weight: 700; color: var(--accent); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .pl-more summary::-webkit-details-marker { display: none; }
